@@ -29,7 +29,7 @@ export const tools = [
 ];
 
 export const links = [
-  { slug: 'linkedin', title: 'LinkedIn', url: 'https://id.linkedin.com/in/ahmad-aji-santoso-97b9b9159' },
+  { slug: 'linkedin', title: 'LinkedIn', url: 'https://www.linkedin.com/in/santoadji21/' },
   { slug: 'instagram', title: 'Instagram', url: 'https://www.instagram.com/santoadji21/' },
   { slug: 'dribbble', title: 'Dribbble', url: 'https://dribbble.com/Alkahfistudio' },
   { slug: 'gitlab', title: 'GitLab', url: 'https://gitlab.com/santoadji21' },
