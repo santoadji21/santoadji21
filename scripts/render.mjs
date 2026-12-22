@@ -48,10 +48,25 @@ function text(s, x, y, size, fill, { weight = 400, tracking = 0 } = {}) {
 const rect = (x, y, w, h, radius, fill, extra = '') =>
   `<rect x="${r(x)}" y="${r(y)}" width="${r(w)}" height="${r(h)}" rx="${radius}" fill="${fill}"${extra}/>`;
 
-function squares(cells, cols, x, y, width, gap, radius, on, off) {
+// One-shot entrances. The static drawing is the finished state, so anything
+// that ignores animation still shows the whole tile.
+const motion = (name, from, duration) =>
+  `<style>.${name}{animation:${name} ${duration}ms cubic-bezier(0.23,1,0.32,1) backwards;transform-box:fill-box}`
+  + `@keyframes ${name}{from{${from}}}@keyframes fade{from{opacity:0}}`
+  + `@media (prefers-reduced-motion:reduce){.${name}{animation-name:fade;animation-delay:0ms!important}}</style>`;
+
+const delay = (name, ms) => ` class="${name}" style="animation-delay:${ms}ms"`;
+
+function squares(cells, cols, x, y, width, gap, radius, on, off, animate = false) {
   const size = (width - gap * (cols - 1)) / cols;
-  const out = cells.map((lit, i) =>
-    rect(x + (i % cols) * (size + gap), y + Math.floor(i / cols) * (size + gap), size, size, radius, lit ? on : off));
+  const out = cells.map((lit, i) => {
+    const column = i % cols;
+    const at = [x + column * (size + gap), y + Math.floor(i / cols) * (size + gap), size, size, radius];
+    if (!lit) return rect(...at, off);
+    if (!animate) return rect(...at, on);
+    // The empty square stays underneath until the lit one arrives.
+    return rect(...at, off) + rect(...at, on, delay('on', 200 + column * 35));
+  });
   return { svg: out.join(''), height: 7 * size + 6 * gap };
 }
 
@@ -64,10 +79,12 @@ function tile(w, h, label, fill, body) {
 export function hero(t, { word, name, intro }) {
   const w = 668, h = 400;
   const start = Math.floor((32 - (word.length * 6 - 1)) / 2);
-  const graph = squares(grid(word, 32, start), 32, 32, 32, w - 64, 4, 3, t.accent, t.empty);
+  const graph = squares(grid(word, 32, start), 32, 32, 32, w - 64, 4, 3, t.accent, t.empty, true);
   const lines = wrap(intro, 520, 19);
   const first = h - 32 - (lines.length - 1) * 28 - 7;
-  const body = graph.svg
+  const body = motion('on', 'opacity:0;transform:scale(0.6)', 240)
+    + '<style>.on{transform-origin:center}</style>'
+    + graph.svg
     + text(`I’m ${name}`, 32, first - 40, 60, t.text, { weight: 700, tracking: -0.035 })
     + lines.map((line, i) => text(line, 32, first + i * 28, 19, t.muted)).join('');
   return tile(w, h, `I’m ${name}. ${intro}`, t.card, body);
@@ -79,9 +96,11 @@ export function contributions(t, { total, months }) {
   const top = 128, bottom = h - 24, width = (w - 48 - 4 * (months.length - 1)) / months.length;
   const bars = months.map((n, i) => {
     const height = Math.max(4, (n / max) * (bottom - top));
-    return rect(24 + i * (width + 4), bottom - height, width, height, 3, '#FFFFFF', i === peak ? '' : ' fill-opacity="0.38"');
+    return rect(24 + i * (width + 4), bottom - height, width, height, 3, '#FFFFFF', (i === peak ? '' : ' fill-opacity="0.38"') + delay('bar', 300 + i * 50));
   }).join('');
-  const body = text(value, 24, 76, 60, '#FFFFFF', { weight: 700, tracking: -0.045 })
+  const body = motion('bar', 'opacity:0;transform:scaleY(0.1)', 500)
+    + '<style>.bar{transform-origin:bottom}</style>'
+    + text(value, 24, 76, 60, '#FFFFFF', { weight: 700, tracking: -0.045 })
     + text('contributions this year', 24, 103, 16, '#FFFFFF', { weight: 600 })
     + bars;
   return tile(w, h, `${value} contributions this year`, t.accent, body);
